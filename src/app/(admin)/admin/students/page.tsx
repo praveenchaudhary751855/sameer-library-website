@@ -8,6 +8,28 @@ export default function StudentsPage() {
     const [students, setStudents] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
+    const handleDelete = async (id: string, name: string) => {
+        if (!window.confirm(`Are you sure you want to delete ${name}? This will remove all their bookings, payments, and attendance history permanently.`)) {
+            return;
+        }
+
+        try {
+            const res = await fetch(`/api/admin/students?id=${id}`, {
+                method: "DELETE"
+            });
+            const data = await res.json();
+            if (res.ok) {
+                setStudents(prev => prev.filter(s => s.id !== id));
+                alert("Student deleted successfully");
+            } else {
+                alert(data.error || "Failed to delete student");
+            }
+        } catch (err) {
+            console.error("Error deleting student:", err);
+            alert("An error occurred. Please try again.");
+        }
+    };
+
     useEffect(() => {
         fetch("/api/admin/students")
             .then(res => res.json())
@@ -149,7 +171,12 @@ export default function StudentsPage() {
                                     <td>
                                         <div style={{ display: "flex", gap: "0.5rem" }}>
                                             <button className="btn btn-sm btn-secondary">View</button>
-                                            {/* Logic to toggle block status would go here */}
+                                            <button 
+                                                className="btn btn-sm btn-error"
+                                                onClick={() => handleDelete(student.id, student.name)}
+                                            >
+                                                Delete
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>

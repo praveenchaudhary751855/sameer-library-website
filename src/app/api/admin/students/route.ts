@@ -46,3 +46,53 @@ export async function GET() {
         );
     }
 }
+
+// DELETE: Delete student and all associated records (bookings, payments, attendances, fingerprints)
+export async function DELETE(request: Request) {
+    try {
+        const user = await getCurrentUser();
+        if (!user || (user.role !== "ADMIN" && user.role !== "OWNER")) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+
+        const { searchParams } = new URL(request.url);
+        const id = searchParams.get("id");
+
+        if (!id) {
+            return NextResponse.json({ error: "Student ID is required" }, { status: 400 });
+        }
+
+        // Verify that the student exists and is a STUDENT
+        const student = await prisma.user.findFirst({
+            where: {
+                id,
+                role: "STUDENT"
+            }
+        });
+
+        if (!student) {
+            return NextResponse.json({ error: "Student not found" }, { status: 404 });
+        }
+
+        // Delete all related records in a transaction to avoid foreign key constraint errors
+        await prisma.$transaction([
+            prisma.payment.deleteMany({ where: { studentId: id } }),
+            prisma.attendance.deleteMany({ where: { studentId: id } }),
+            prisma.fingerprintTemplate.deleteMany({ where: { studentId: id } }),
+            prisma.booking.deleteMany({ where: { studentId: id } }),
+            prisma.user.delete({ where: { id } }),
+        ]);
+
+        return NextResponse.json({
+            success: true,
+            message: "Student and all associated records deleted successfully"
+        });
+    } catch (error) {
+        console.error("Delete student error:", error);
+        return NextResponse.json(
+            { error: "Internal server error" },
+            { status: 500 }
+        );
+    }
+}
+

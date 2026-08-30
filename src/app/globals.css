@@ -158,6 +158,18 @@ body {
   background: var(--surface-hover);
 }
 
+.btn-error {
+  background: var(--error);
+  color: white;
+}
+
+.btn-error:hover {
+  background: #dc2626;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
+}
+
+
 .btn-sm {
   padding: 0.5rem 1rem;
   font-size: 0.875rem;
